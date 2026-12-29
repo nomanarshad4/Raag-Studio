@@ -10,9 +10,17 @@
     view: 'home',            // home | library | liked | playlist | search | dsa | benchmarks
     activePlaylistViewId: null,
     homeFilter: 'all',       // all | music | playlists | audio
-    sidebarFilter: 'all',    // all | playlists | dsa
+    sidebarFilter: 'all',    // all | playlists
     sidebarSearch: '',
     sidebarSort: 'recents',  // recents | az | songs
+    recentPlayedSongIds: (() => {
+      try {
+        const raw = localStorage.getItem('soundspace_recent_songs_v1');
+        return raw ? JSON.parse(raw) : [];
+      } catch (_) {
+        return [];
+      }
+    })(),
     rightTab: 'now-playing', // now-playing | queue | history
     rightOpen: true,
 
@@ -609,8 +617,20 @@
     applyState(data);
   }
 
+  function recordRecentPlayedSong(songId) {
+    if (!songId || songId <= 0) return;
+    const next = [songId, ...(state.recentPlayedSongIds || []).filter(id => id !== songId)].slice(0, 10);
+    state.recentPlayedSongIds = next;
+    try {
+      localStorage.setItem('soundspace_recent_songs_v1', JSON.stringify(next));
+    } catch (_) {}
+  }
+
   function applyState(newState) {
     state.data = newState;
+    if (newState?.playback?.currentSongId) {
+      recordRecentPlayedSong(newState.playback.currentSongId);
+    }
     saveSignedInUserPrefs(newState);
     const preserveSort = state.view === 'library' && state.lastSortStats !== null;
     if (!preserveSort) {
@@ -714,9 +734,71 @@
 
     let html = '';
 
-    if (state.sidebarFilter === 'all' || state.sidebarFilter === 'playlists') {
-      const visiblePlaylists = q ? playlists : playlists.slice(0, 2);
-      for (const pl of visiblePlaylists) {
+    if (state.sidebarFilter === 'all') {
+      if (q) {
+        for (const s of lib) {
+          if (!s.title.toLowerCase().includes(q) && !s.artist.toLowerCase().includes(q)) continue;
+          const isCurr = state.data.playback?.currentSongId === s.id;
+          html += `
+            <button class="lib-item ${isCurr ? 'playing' : ''}" data-action="play-track" data-song-id="${s.id}" data-pl-id="-1">
+              <div class="lib-art">${coverSvg(s.coverColor, s.title, '100%', s.artworkUrl)}</div>
+              <div class="lib-item-text">
+                <div class="lib-item-title">${esc(s.title)}</div>
+                <div class="lib-item-sub">Song &bull; ${esc(s.artist)}</div>
+              </div>
+            </button>
+          `;
+        }
+        for (const pl of playlists) {
+          if (!pl.name.toLowerCase().includes(q)) continue;
+          const isActive = state.view === 'playlist' && state.activePlaylistViewId === pl.id;
+          const isPlayingPl = activePlPlaying === pl.id && state.data.playback?.isPlaying;
+          html += `
+            <button class="lib-item ${isActive ? 'active' : ''} ${isPlayingPl ? 'playing' : ''}" data-nav="playlist" data-pl-id="${pl.id}">
+              <div class="lib-art">${playlistMosaicHtml(pl)}</div>
+              <div class="lib-item-text">
+                <div class="lib-item-title">${esc(pl.name)}</div>
+                <div class="lib-item-sub">Playlist &bull; ${pl.trackCount} songs</div>
+              </div>
+            </button>
+          `;
+        }
+      } else {
+        const pb = state.data.playback || {};
+        const candidateIds = [
+          pb.currentSongId,
+          ...(state.recentPlayedSongIds || []),
+          ...(state.data.historyStack || []),
+          ...lib.map(s => s.id)
+        ];
+        const seen = new Set();
+        const recentSongs = [];
+        for (const id of candidateIds) {
+          if (!id || seen.has(id)) continue;
+          const s = songById(id);
+          if (!s) continue;
+          seen.add(id);
+          recentSongs.push(s);
+          if (recentSongs.length >= 2) break;
+        }
+        if (state.sidebarSort === 'az') {
+          recentSongs.sort((a, b) => a.title.localeCompare(b.title));
+        }
+        for (const s of recentSongs) {
+          const isCurr = pb.currentSongId === s.id;
+          html += `
+            <button class="lib-item ${isCurr ? 'playing' : ''}" data-action="play-track" data-song-id="${s.id}" data-pl-id="-1">
+              <div class="lib-art">${coverSvg(s.coverColor, s.title, '100%', s.artworkUrl)}</div>
+              <div class="lib-item-text">
+                <div class="lib-item-title">${esc(s.title)}</div>
+                <div class="lib-item-sub">Song &bull; ${esc(s.artist)}</div>
+              </div>
+            </button>
+          `;
+        }
+      }
+    } else if (state.sidebarFilter === 'playlists') {
+      for (const pl of playlists) {
         if (q && !pl.name.toLowerCase().includes(q)) continue;
         const isActive = state.view === 'playlist' && state.activePlaylistViewId === pl.id;
         const isPlayingPl = activePlPlaying === pl.id && state.data.playback?.isPlaying;
@@ -730,6 +812,9 @@
           </button>
         `;
       }
+    }
+
+    if (state.sidebarFilter === 'all' || state.sidebarFilter === 'playlists') {
 
       if (!q || 'liked songs'.includes(q)) {
         html += `
