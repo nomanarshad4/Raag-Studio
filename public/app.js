@@ -967,12 +967,6 @@
         </div>
 
         ${buildOnlineFeedShelvesHtml()}
-
-        <div class="section-header">
-          <h2 class="section-title">Local Library Preview</h2>
-          <button class="section-link" data-nav="library">Open Sort &amp; Full Library</button>
-        </div>
-        ${buildTrackTableHtml(filteredSongs.slice(0, 8), { playlistId: -1 })}
       ` : ''}
     `;
   }
