@@ -18,7 +18,13 @@
       <div class="top-left">
         <button class="brand-btn" id="btn-brand-home" title="SoundSpace Home">
           <svg viewBox="0 0 24 24" class="spotify-logo" aria-hidden="true">
-            <circle cx="12" cy="12" r="11" fill="#ffffff" />
+            <defs>
+              <linearGradient id="brand-logo-grad" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#ff7a18" />
+                <stop offset="100%" stop-color="#3b82f6" />
+              </linearGradient>
+            </defs>
+            <circle cx="12" cy="12" r="11" fill="url(#brand-logo-grad)" />
             <path fill="#050507" d="M16.8 16.6a.75.75 0 0 1-1.03.25c-2.82-1.72-6.37-2.11-10.55-1.16a.75.75 0 1 1-.33-1.46c4.57-1.05 8.5-.6 11.66 1.34a.75.75 0 0 1 .25 1.03zm1.29-2.86a.94.94 0 0 1-1.29.31c-3.23-1.99-8.15-2.56-11.97-1.4a.94.94 0 1 1-.55-1.8c4.36-1.32 9.79-.68 13.5 1.6a.94.94 0 0 1 .31 1.29zm.11-2.98C14.34 8.5 7.96 8.29 4.26 9.42a1.13 1.13 0 1 1-.65-2.16c4.24-1.29 11.3-1.04 15.76 1.61a1.13 1.13 0 0 1-1.17 1.89z" />
           </svg>
         </button>
@@ -52,8 +58,6 @@
       <div class="top-right">
         <nav class="top-nav-links" aria-label="Primary navigation">
           <button class="top-nav-link" id="btn-nav-support" type="button">Support</button>
-          <span class="top-nav-divider" aria-hidden="true"></span>
-          <button class="top-nav-link" id="btn-open-signup" type="button">Sign up</button>
         </nav>
 
         <div class="profile-wrap">
@@ -208,6 +212,10 @@
 
       <!-- Right Utility Controls -->
       <div class="player-right">
+        <button class="util-btn active" id="btn-home-bar" title="Back to Home">
+          <svg viewBox="0 0 24 24" width="16" height="16"><path fill="currentColor" d="M13.5 1.515a3 3 0 0 0-3 0L3 5.845a2 2 0 0 0-1 1.732V21a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1v-6h4v6a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V7.577a2 2 0 0 0-1-1.732l-7.5-4.33z"/></svg>
+        </button>
+
         <button class="util-btn active" id="btn-toggle-np" title="Now Playing View">
           <svg viewBox="0 0 16 16" width="16" height="16"><path fill="currentColor" d="M11.196 8 6 5v6l5.196-3z"/><path fill="currentColor" d="M15.002 1.75A1.75 1.75 0 0 0 13.252 0h-10.5a1.75 1.75 0 0 0-1.75 1.75v12.5c0 .966.783 1.75 1.75 1.75h10.5a1.75 1.75 0 0 0 1.75-1.75V1.75zm-1.75-.25a.25.25 0 0 1 .25.25v12.5a.25.25 0 0 1-.25.25h-10.5a.25.25 0 0 1-.25-.25V1.75a.25.25 0 0 1 .25-.25h10.5z"/></svg>
         </button>
