@@ -12,7 +12,8 @@
     homeFilter: 'all',       // all | music | playlists | audio
     sidebarFilter: 'all',    // all | playlists
     sidebarSearch: '',
-    sidebarSort: 'recents',  // recents | az | songs
+    sidebarSort: 'recents',  // recents | recommended
+    recommendedRandomIds: null,
     recentPlayedSongIds: (() => {
       try {
         const raw = localStorage.getItem('soundspace_recent_songs_v1');
@@ -718,6 +719,50 @@
     }
   }
 
+  function getRecommendedSongs(lib, pb, historyStack, recentPlayed, count = 4) {
+    const seedIds = new Set([
+      ...(pb && pb.isPlaying && pb.currentSongId ? [pb.currentSongId] : []),
+      ...(recentPlayed || []),
+      ...(historyStack || []),
+      ...lib.filter(s => s.liked).map(s => s.id)
+    ]);
+    const seeds = lib.filter(s => seedIds.has(s.id));
+
+    // New user (no listened/liked songs yet) -> show random songs
+    if (seeds.length === 0) {
+      if (!Array.isArray(state.recommendedRandomIds) || state.recommendedRandomIds.length === 0) {
+        const shuffled = [...lib].sort(() => Math.random() - 0.5);
+        state.recommendedRandomIds = shuffled.slice(0, count).map(s => s.id);
+      }
+      return state.recommendedRandomIds.map(id => lib.find(s => s.id === id)).filter(Boolean);
+    }
+
+    // User has listened/liked songs -> suggest related songs by artist, genre, and album
+    const seedArtists = new Set(seeds.map(s => (s.artist || '').toLowerCase()).filter(Boolean));
+    const seedGenres = new Set(seeds.map(s => (s.genre || '').toLowerCase()).filter(Boolean));
+    const seedAlbums = new Set(seeds.map(s => (s.album || '').toLowerCase()).filter(Boolean));
+
+    const scored = lib
+      .filter(s => !seedIds.has(s.id))
+      .map(s => {
+        let score = 0;
+        if (seedArtists.has((s.artist || '').toLowerCase())) score += 5;
+        if (seedGenres.has((s.genre || '').toLowerCase())) score += 3;
+        if (seedAlbums.has((s.album || '').toLowerCase())) score += 2;
+        return { song: s, score };
+      })
+      .sort((a, b) => b.score - a.score || (a.song.id - b.song.id));
+
+    const picked = scored.slice(0, count).map(x => x.song);
+    if (picked.length < count) {
+      for (const s of lib) {
+        if (picked.length >= count) break;
+        if (!picked.some(p => p.id === s.id)) picked.push(s);
+      }
+    }
+    return picked;
+  }
+
   function renderSidebar() {
     const list = document.getElementById('sidebar-list');
     const lib = state.data.library || [];
@@ -726,11 +771,7 @@
     const activePlPlaying = state.data.playback?.activePlaylistId;
     const q = (state.sidebarSearch || '').trim().toLowerCase();
 
-    const playlists = [...rawPlaylists].sort((a, b) => {
-      if (state.sidebarSort === 'az') return a.name.localeCompare(b.name);
-      if (state.sidebarSort === 'songs') return (b.trackCount || 0) - (a.trackCount || 0);
-      return 0;
-    });
+    const playlists = [...rawPlaylists];
 
     let html = '';
 
@@ -763,6 +804,25 @@
             </button>
           `;
         }
+      } else if (state.sidebarSort === 'recommended') {
+        const pb = state.data.playback || {};
+        const recSongs = getRecommendedSongs(lib, pb, state.data.historyStack || [], state.recentPlayedSongIds || [], 4);
+        if (recSongs.length === 0) {
+          html += `<div class="sidebar-empty-recent">No recommendations yet</div>`;
+        } else {
+          for (const s of recSongs) {
+            const isCurr = pb.currentSongId === s.id;
+            html += `
+              <button class="lib-item ${isCurr ? 'playing' : ''}" data-action="play-track" data-song-id="${s.id}" data-pl-id="-1">
+                <div class="lib-art">${coverSvg(s.coverColor, s.title, '100%', s.artworkUrl)}</div>
+                <div class="lib-item-text">
+                  <div class="lib-item-title">${esc(s.title)}</div>
+                  <div class="lib-item-sub">Recommended &bull; ${esc(s.artist)}</div>
+                </div>
+              </button>
+            `;
+          }
+        }
       } else {
         const pb = state.data.playback || {};
         const candidateIds = [
@@ -779,9 +839,6 @@
           seen.add(id);
           recentSongs.push(s);
           if (recentSongs.length >= 2) break;
-        }
-        if (state.sidebarSort === 'az') {
-          recentSongs.sort((a, b) => a.title.localeCompare(b.title));
         }
         if (recentSongs.length === 0) {
           html += `<div class="sidebar-empty-recent">No recent songs</div>`;
@@ -2358,6 +2415,8 @@
   function renderRightPanel() {
     const panel = document.getElementById('right-panel');
     panel.classList.toggle('hidden', !state.rightOpen);
+    const reopenBtn = document.getElementById('btn-reopen-right');
+    if (reopenBtn) reopenBtn.classList.toggle('hidden', state.rightOpen);
     document.getElementById('btn-toggle-np').classList.toggle('active', state.rightOpen && state.rightTab === 'now-playing');
     document.getElementById('btn-toggle-queue').classList.toggle('active', state.rightOpen && state.rightTab === 'queue');
 
@@ -3487,9 +3546,6 @@
     document.getElementById('btn-nav-support')?.addEventListener('click', () => {
       navigateTo('dsa');
     });
-    document.getElementById('btn-nav-download')?.addEventListener('click', () => {
-      showToast('SoundSpace Web Player — running directly from your local C++ engine.', true);
-    });
     document.getElementById('btn-create-playlist').addEventListener('click', () => {
       document.getElementById('modal-create-playlist').classList.remove('hidden');
     });
@@ -3556,12 +3612,11 @@
       renderSidebar();
     });
     document.getElementById('btn-sidebar-sort')?.addEventListener('click', () => {
-      const order = ['recents', 'az', 'songs'];
-      const labels = { recents: 'Recents', az: 'Alphabetical', songs: 'Most songs' };
-      const next = order[(order.indexOf(state.sidebarSort) + 1) % order.length];
+      const next = state.sidebarSort === 'recents' ? 'recommended' : 'recents';
       state.sidebarSort = next;
+      if (next === 'recommended') state.recommendedRandomIds = null;
       const lbl = document.getElementById('sidebar-sort-label');
-      if (lbl) lbl.textContent = labels[next];
+      if (lbl) lbl.textContent = next === 'recommended' ? 'Recommended' : 'Recents';
       renderSidebar();
     });
 
@@ -3575,6 +3630,13 @@
     document.getElementById('btn-close-right').addEventListener('click', () => {
       state.rightOpen = false;
       document.getElementById('right-panel').classList.remove('force-open');
+      renderRightPanel();
+    });
+    document.getElementById('btn-reopen-right')?.addEventListener('click', () => {
+      state.rightOpen = true;
+      if (window.innerWidth <= 900) {
+        document.getElementById('right-panel').classList.add('force-open');
+      }
       renderRightPanel();
     });
 

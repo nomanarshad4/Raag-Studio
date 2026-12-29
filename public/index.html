@@ -52,7 +52,6 @@
       <div class="top-right">
         <nav class="top-nav-links" aria-label="Primary navigation">
           <button class="top-nav-link" id="btn-nav-support" type="button">Support</button>
-          <button class="top-nav-link" id="btn-nav-download" type="button">Download</button>
           <span class="top-nav-divider" aria-hidden="true"></span>
           <button class="top-nav-link" id="btn-open-signup" type="button">Sign up</button>
         </nav>
@@ -111,7 +110,7 @@
             </button>
             <input type="text" class="sidebar-search-input hidden" id="sidebar-search-input" placeholder="Search in Your Library" autocomplete="off" spellcheck="false" />
           </div>
-          <button class="sidebar-sort-btn" id="btn-sidebar-sort" title="Sort library">
+          <button class="sidebar-sort-btn" id="btn-sidebar-sort" title="Switch between Recents and Recommended">
             <span id="sidebar-sort-label">Recents</span>
             <svg viewBox="0 0 16 16" width="16" height="16"><path fill="currentColor" d="M15 14.5H5V13h10v1.5zm0-5.75H5v-1.5h10v1.5zM15 3H5V1.5h10V3zM3 3H1V1.5h2V3zm0 11.5H1V13h2v1.5zm0-5.75H1v-1.5h2v1.5z"/></svg>
           </button>
@@ -124,6 +123,9 @@
 
       <!-- CENTER MAIN STAGE -->
       <main class="main-stage" id="main-stage">
+        <button class="reopen-right-btn hidden" id="btn-reopen-right" title="Show Now Playing panel" aria-label="Show Now Playing panel">
+          <svg viewBox="0 0 16 16" width="16" height="16"><path fill="currentColor" d="M11.196 8 6 5v6l5.196-3z"/><path fill="currentColor" d="M15.002 1.75A1.75 1.75 0 0 0 13.252 0h-10.5a1.75 1.75 0 0 0-1.75 1.75v12.5c0 .966.783 1.75 1.75 1.75h10.5a1.75 1.75 0 0 0 1.75-1.75V1.75zm-1.75-.25a.25.25 0 0 1 .25.25v12.5a.25.25 0 0 1-.25.25h-10.5a.25.25 0 0 1-.25-.25V1.75a.25.25 0 0 1 .25-.25h10.5z"/></svg>
+        </button>
         <div class="stage-gradient" id="stage-gradient"></div>
         <div class="stage-scroll" id="stage-scroll">
           <div id="main-view-content">
