@@ -715,6 +715,22 @@
     let html = '';
 
     if (state.sidebarFilter === 'all' || state.sidebarFilter === 'playlists') {
+      const visiblePlaylists = q ? playlists : playlists.slice(0, 2);
+      for (const pl of visiblePlaylists) {
+        if (q && !pl.name.toLowerCase().includes(q)) continue;
+        const isActive = state.view === 'playlist' && state.activePlaylistViewId === pl.id;
+        const isPlayingPl = activePlPlaying === pl.id && state.data.playback?.isPlaying;
+        html += `
+          <button class="lib-item ${isActive ? 'active' : ''} ${isPlayingPl ? 'playing' : ''}" data-nav="playlist" data-pl-id="${pl.id}">
+            <div class="lib-art">${playlistMosaicHtml(pl)}</div>
+            <div class="lib-item-text">
+              <div class="lib-item-title">${esc(pl.name)}</div>
+              <div class="lib-item-sub">Playlist &bull; ${pl.trackCount} songs</div>
+            </div>
+          </button>
+        `;
+      }
+
       if (!q || 'liked songs'.includes(q)) {
         html += `
           <button class="lib-item ${state.view === 'liked' ? 'active' : ''}" data-nav="liked">
@@ -738,21 +754,6 @@
             <div class="lib-item-text">
               <div class="lib-item-title">All Music Library</div>
               <div class="lib-item-sub">BST Indexed &bull; ${lib.length} songs</div>
-            </div>
-          </button>
-        `;
-      }
-
-      for (const pl of playlists) {
-        if (q && !pl.name.toLowerCase().includes(q)) continue;
-        const isActive = state.view === 'playlist' && state.activePlaylistViewId === pl.id;
-        const isPlayingPl = activePlPlaying === pl.id && state.data.playback?.isPlaying;
-        html += `
-          <button class="lib-item ${isActive ? 'active' : ''} ${isPlayingPl ? 'playing' : ''}" data-nav="playlist" data-pl-id="${pl.id}">
-            <div class="lib-art">${playlistMosaicHtml(pl)}</div>
-            <div class="lib-item-text">
-              <div class="lib-item-title">${esc(pl.name)}</div>
-              <div class="lib-item-sub">Playlist &bull; ${pl.trackCount} songs</div>
             </div>
           </button>
         `;
