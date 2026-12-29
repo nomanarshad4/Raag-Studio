@@ -760,40 +760,6 @@
       }
     }
 
-    if (state.sidebarFilter === 'dsa' || (state.sidebarFilter === 'all' && q)) {
-      const showDsa = !q || 'dsa inspector'.includes(q);
-      const showBench = !q || 'benchmarks lab'.includes(q);
-      if (state.sidebarFilter === 'all' && (showDsa || showBench)) {
-        html += `<div class="sidebar-section-divider"></div>`;
-      }
-      if (showDsa) {
-        html += `
-          <button class="lib-item ${state.view === 'dsa' ? 'active' : ''}" data-nav="dsa">
-            <div class="lib-art lib-art-dsa">
-              <svg viewBox="0 0 16 16" width="20" height="20"><path fill="#fff" d="M8 1a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM3 11a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm10 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM7.25 5.4v2.35H3.75v2.85h1.5V9.25h5.5v1.35h1.5V7.75h-3.5V5.4h-1.5z"/></svg>
-            </div>
-            <div class="lib-item-text">
-              <div class="lib-item-title">DSA Inspector</div>
-              <div class="lib-item-sub">6 Live C++ Structures</div>
-            </div>
-          </button>
-        `;
-      }
-      if (showBench) {
-        html += `
-          <button class="lib-item ${state.view === 'benchmarks' ? 'active' : ''}" data-nav="benchmarks">
-            <div class="lib-art lib-art-bench">
-              <svg viewBox="0 0 16 16" width="20" height="20"><path fill="#fff" d="M1 14V2h1.5v10.5H15V14H1zm3-3V7h2v4H4zm3.5 0V4.5h2V11h-2zm3.5 0V2.5h2V11h-2z"/></svg>
-            </div>
-            <div class="lib-item-text">
-              <div class="lib-item-title">Benchmarks Lab</div>
-              <div class="lib-item-sub">Sort &amp; Search Timing</div>
-            </div>
-          </button>
-        `;
-      }
-    }
-
     list.innerHTML = html;
   }
 
