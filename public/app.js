@@ -760,7 +760,7 @@
       }
     }
 
-    if (state.sidebarFilter === 'all' || state.sidebarFilter === 'dsa') {
+    if (state.sidebarFilter === 'dsa' || (state.sidebarFilter === 'all' && q)) {
       const showDsa = !q || 'dsa inspector'.includes(q);
       const showBench = !q || 'benchmarks lab'.includes(q);
       if (state.sidebarFilter === 'all' && (showDsa || showBench)) {
