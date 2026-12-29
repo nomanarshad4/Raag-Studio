@@ -960,7 +960,8 @@
   }
 
   function buildSupportView() {
-    const supportEmail = 'support@soundspace-dsa.app';
+    const email1 = 'abdullahzafar.codes@gamil.com';
+    const email2 = 'noman4arshad@gamil.com';
     return `
       <div class="support-page">
         <div class="support-hero">
@@ -973,10 +974,15 @@
           <div class="support-contact-info">
             <h2 class="support-contact-heading">Contact Us</h2>
             <p class="support-contact-desc">Found a bug, broken audio stream, or have a feature request? Reach out directly via email and we will get back to you.</p>
+            <div class="support-email-row" style="margin-bottom:10px;">
+              <a class="support-email-link" href="mailto:${email1}">${email1}</a>
+              <button type="button" class="support-copy-btn" data-action="copy-support-email" data-email="${email1}">Copy</button>
+              <a class="support-mail-btn" href="mailto:${email1}?subject=SoundSpace%20Support%20Request">Send Email</a>
+            </div>
             <div class="support-email-row">
-              <a class="support-email-link" href="mailto:${supportEmail}">${supportEmail}</a>
-              <button type="button" class="support-copy-btn" data-action="copy-support-email" data-email="${supportEmail}">Copy Email</button>
-              <a class="support-mail-btn" href="mailto:${supportEmail}?subject=SoundSpace%20Support%20Request">Send Email</a>
+              <a class="support-email-link" href="mailto:${email2}">${email2}</a>
+              <button type="button" class="support-copy-btn" data-action="copy-support-email" data-email="${email2}">Copy</button>
+              <a class="support-mail-btn" href="mailto:${email2}?subject=SoundSpace%20Support%20Request">Send Email</a>
             </div>
           </div>
         </div>
@@ -1013,7 +1019,7 @@
           <div class="support-card">
             <h3>4. Account &amp; Sync</h3>
             <ul>
-              <li>Sign in with Google via <strong>Log in</strong> or <strong>Sign up</strong> in the top-right bar to save your playlists and liked songs.</li>
+              <li>Sign in with Google via <strong>Log in</strong> in the top-right bar to save your playlists and liked songs.</li>
               <li>Your recent listening history is tracked automatically in your browser session.</li>
             </ul>
           </div>
@@ -1023,7 +1029,7 @@
             <ul>
               <li>SoundSpace is built for personal listening and educational DSA demonstration.</li>
               <li>Do not upload or distribute copyrighted material without permission.</li>
-              <li>Report any playback issues, UI bugs, or broken links to <a href="mailto:${supportEmail}">${supportEmail}</a>.</li>
+              <li>Report any playback issues, UI bugs, or broken links to <a href="mailto:${email1}">${email1}</a> or <a href="mailto:${email2}">${email2}</a>.</li>
             </ul>
           </div>
         </div>
@@ -2612,11 +2618,11 @@
         ` : `<div style="font-size:12.5px;color:var(--text-secondary);">Nothing playing</div>`}
 
         <div class="queue-section-title">
-          <span>High Priority (Max-Heap &bull; ${prio.length})</span>
+          <span>Next Playing</span>
           ${prio.length > 0 ? `<button class="clear-link" id="btn-clear-prio">Clear</button>` : ''}
         </div>
         ${prio.length === 0
-          ? `<div style="font-size:12px;color:var(--text-subdued);padding:4px 0;">Click &#9733; on any track to jump it to the front via Priority Heap.</div>`
+          ? `<div style="font-size:12px;color:var(--text-subdued);padding:4px 0;">Click &#9733; on any track to set it as Next Playing.</div>`
           : prio.map(item => {
               const s = songById(item.songId);
               if (!s) return '';
@@ -2628,33 +2634,7 @@
                     <div class="queue-item-sub">${esc(s.artist)}</div>
                   </div>
                   <span class="prio-tag">P${item.priority}</span>
-                  <button class="row-icon-btn danger" data-action="remove-prio" data-heap-idx="${item.heapIndex}" title="Remove from Heap">&times;</button>
-                </div>
-              `;
-            }).join('')
-        }
-
-        <div class="queue-section-title">
-          <span>Next in Queue (FIFO &bull; ${reg.length})</span>
-          ${reg.length > 0 ? `<button class="clear-link" id="btn-clear-reg">Clear</button>` : ''}
-        </div>
-        ${reg.length === 0
-          ? `<div style="font-size:12px;color:var(--text-subdued);padding:4px 0;">Click +Q on any track to add to the FIFO Queue.</div>`
-          : reg.map((songId, idx) => {
-              const s = songById(songId);
-              if (!s) return '';
-              return `
-                <div class="queue-item">
-                  <div class="queue-item-art">${coverSvg(s.coverColor, s.title, '100%', s.artworkUrl)}</div>
-                  <div class="queue-item-info">
-                    <div class="queue-item-title">${esc(s.title)}</div>
-                    <div class="queue-item-sub">${esc(s.artist)}</div>
-                  </div>
-                  <div class="queue-item-btns">
-                    <button class="row-icon-btn" data-action="q-up" data-idx="${idx}" ${idx === 0 ? 'disabled style="opacity:0.3"' : ''} title="Move Up">&#9650;</button>
-                    <button class="row-icon-btn" data-action="q-down" data-idx="${idx}" ${idx === reg.length - 1 ? 'disabled style="opacity:0.3"' : ''} title="Move Down">&#9660;</button>
-                    <button class="row-icon-btn danger" data-action="q-remove" data-idx="${idx}" title="Remove">&times;</button>
-                  </div>
+                  <button class="row-icon-btn danger" data-action="remove-prio" data-heap-idx="${item.heapIndex}" title="Remove from Next Playing">&times;</button>
                 </div>
               `;
             }).join('')
@@ -4049,7 +4029,6 @@
   function renderAuthUI() {
     const user = loadStoredGoogleUser();
     const loginBtn = document.getElementById('btn-open-login');
-    const signupBtn = document.getElementById('btn-open-signup');
     const profileBtn = document.getElementById('btn-profile-menu');
     const avatarEl = document.getElementById('profile-avatar-el');
     const nameEl = document.getElementById('dropdown-user-name');
@@ -4058,7 +4037,6 @@
 
     if (user) {
       loginBtn.classList.add('hidden');
-      signupBtn?.classList.add('hidden');
       profileBtn.classList.remove('hidden');
       if (user.picture) {
         avatarEl.innerHTML = `<img src="${esc(user.picture)}" alt="${esc(user.name || 'User')}" />`;
@@ -4069,7 +4047,6 @@
       if (emailEl) emailEl.innerHTML = `<span class="dot-green"></span> ${esc(user.email || 'Google Account')}`;
     } else {
       loginBtn.classList.remove('hidden');
-      signupBtn?.classList.remove('hidden');
       profileBtn.classList.add('hidden');
     }
   }
@@ -4082,9 +4059,6 @@
     } catch (_) {}
 
     document.getElementById('btn-open-login')?.addEventListener('click', () => {
-      document.getElementById('modal-google-login')?.classList.remove('hidden');
-    });
-    document.getElementById('btn-open-signup')?.addEventListener('click', () => {
       document.getElementById('modal-google-login')?.classList.remove('hidden');
     });
 
