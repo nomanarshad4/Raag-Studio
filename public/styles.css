@@ -113,9 +113,9 @@ button {
   position: relative;
   height: var(--top-h);
   min-height: var(--top-h);
-  display: flex;
+  display: grid;
+  grid-template-columns: 1fr minmax(280px, 520px) 1fr;
   align-items: center;
-  justify-content: space-between;
   gap: 16px;
   padding: 0 12px;
   background: var(--bg-black);
@@ -125,6 +125,7 @@ button {
 .top-left {
   display: flex;
   align-items: center;
+  justify-self: start;
   flex-shrink: 0;
 }
 
@@ -149,9 +150,7 @@ button {
   display: flex;
   align-items: center;
   gap: 8px;
-  flex: 1;
-  max-width: 520px;
-  margin-right: auto;
+  width: 100%;
   min-width: 0;
 }
 
@@ -440,6 +439,7 @@ button {
   display: flex;
   align-items: center;
   justify-content: flex-end;
+  justify-self: end;
   gap: 18px;
   flex-shrink: 0;
 }
