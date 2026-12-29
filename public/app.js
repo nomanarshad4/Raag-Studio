@@ -628,7 +628,7 @@
 
   function applyState(newState) {
     state.data = newState;
-    if (newState?.playback?.currentSongId) {
+    if (newState?.playback?.isPlaying && newState?.playback?.currentSongId) {
       recordRecentPlayedSong(newState.playback.currentSongId);
     }
     saveSignedInUserPrefs(newState);
@@ -766,10 +766,9 @@
       } else {
         const pb = state.data.playback || {};
         const candidateIds = [
-          pb.currentSongId,
+          ...(pb.isPlaying ? [pb.currentSongId] : []),
           ...(state.recentPlayedSongIds || []),
-          ...(state.data.historyStack || []),
-          ...lib.map(s => s.id)
+          ...(state.data.historyStack || [])
         ];
         const seen = new Set();
         const recentSongs = [];
@@ -784,17 +783,21 @@
         if (state.sidebarSort === 'az') {
           recentSongs.sort((a, b) => a.title.localeCompare(b.title));
         }
-        for (const s of recentSongs) {
-          const isCurr = pb.currentSongId === s.id;
-          html += `
-            <button class="lib-item ${isCurr ? 'playing' : ''}" data-action="play-track" data-song-id="${s.id}" data-pl-id="-1">
-              <div class="lib-art">${coverSvg(s.coverColor, s.title, '100%', s.artworkUrl)}</div>
-              <div class="lib-item-text">
-                <div class="lib-item-title">${esc(s.title)}</div>
-                <div class="lib-item-sub">Song &bull; ${esc(s.artist)}</div>
-              </div>
-            </button>
-          `;
+        if (recentSongs.length === 0) {
+          html += `<div class="sidebar-empty-recent">No recent songs</div>`;
+        } else {
+          for (const s of recentSongs) {
+            const isCurr = pb.currentSongId === s.id;
+            html += `
+              <button class="lib-item ${isCurr ? 'playing' : ''}" data-action="play-track" data-song-id="${s.id}" data-pl-id="-1">
+                <div class="lib-art">${coverSvg(s.coverColor, s.title, '100%', s.artworkUrl)}</div>
+                <div class="lib-item-text">
+                  <div class="lib-item-title">${esc(s.title)}</div>
+                  <div class="lib-item-sub">Song &bull; ${esc(s.artist)}</div>
+                </div>
+              </button>
+            `;
+          }
         }
       }
     } else if (state.sidebarFilter === 'playlists') {

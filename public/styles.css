@@ -771,6 +771,13 @@ button {
   gap: 4px;
 }
 
+.sidebar-empty-recent {
+  padding: 10px 10px 6px;
+  font-size: 13px;
+  font-weight: 500;
+  color: #b3b3b3;
+}
+
 .lib-item {
   display: flex;
   align-items: center;
