@@ -11,6 +11,8 @@
     activePlaylistViewId: null,
     homeFilter: 'all',       // all | music | playlists | audio
     sidebarFilter: 'all',    // all | playlists | dsa
+    sidebarSearch: '',
+    sidebarSort: 'recents',  // recents | az | songs
     rightTab: 'now-playing', // now-playing | queue | history
     rightOpen: true,
 
@@ -144,6 +146,10 @@
     const headers = new Headers(opts.headers || {});
     if (typeof url === 'string' && url.startsWith('/api/')) {
       headers.set('X-SoundSpace-User', getActiveUserKey());
+      const user = loadStoredGoogleUser();
+      if (user && user.accessToken) {
+        headers.set('Authorization', `Bearer ${user.accessToken}`);
+      }
     }
     const res = await fetch(url, { ...opts, headers });
     if (!res.ok) {
@@ -695,36 +701,50 @@
   function renderSidebar() {
     const list = document.getElementById('sidebar-list');
     const lib = state.data.library || [];
-    const playlists = state.data.playlists || [];
+    const rawPlaylists = state.data.playlists || [];
     const likedCount = lib.filter(s => s.liked).length;
     const activePlPlaying = state.data.playback?.activePlaylistId;
+    const q = (state.sidebarSearch || '').trim().toLowerCase();
+
+    const playlists = [...rawPlaylists].sort((a, b) => {
+      if (state.sidebarSort === 'az') return a.name.localeCompare(b.name);
+      if (state.sidebarSort === 'songs') return (b.trackCount || 0) - (a.trackCount || 0);
+      return 0;
+    });
 
     let html = '';
 
     if (state.sidebarFilter === 'all' || state.sidebarFilter === 'playlists') {
-      html += `
-        <button class="lib-item ${state.view === 'liked' ? 'active' : ''}" data-nav="liked">
-          <div class="lib-art lib-art-liked">
-            <svg viewBox="0 0 16 16" width="20" height="20"><path fill="#fff" d="M15.724 4.22A4.313 4.313 0 0 0 12.192.814a4.269 4.269 0 0 0-3.622 1.13.837.837 0 0 1-1.14 0 4.272 4.272 0 0 0-6.21 5.855l5.916 7.05a1.128 1.128 0 0 0 1.727 0l5.916-7.05a4.228 4.228 0 0 0 .945-3.577z"/></svg>
-          </div>
-          <div class="lib-item-text">
-            <div class="lib-item-title">Liked Songs</div>
-            <div class="lib-item-sub"><span class="pin-icon">&#9733;</span> Playlist &bull; ${likedCount} songs</div>
-          </div>
-        </button>
+      if (!q || 'liked songs'.includes(q)) {
+        html += `
+          <button class="lib-item ${state.view === 'liked' ? 'active' : ''}" data-nav="liked">
+            <div class="lib-art lib-art-liked">
+              <svg viewBox="0 0 16 16" width="18" height="18"><path fill="#fff" d="M15.724 4.22A4.313 4.313 0 0 0 12.192.814a4.269 4.269 0 0 0-3.622 1.13.837.837 0 0 1-1.14 0 4.272 4.272 0 0 0-6.21 5.855l5.916 7.05a1.128 1.128 0 0 0 1.727 0l5.916-7.05a4.228 4.228 0 0 0 .945-3.577z"/></svg>
+            </div>
+            <div class="lib-item-text">
+              <div class="lib-item-title">Liked Songs</div>
+              <div class="lib-item-sub">Playlist &bull; ${likedCount} songs</div>
+            </div>
+          </button>
+        `;
+      }
 
-        <button class="lib-item ${state.view === 'library' ? 'active' : ''}" data-nav="library">
-          <div class="lib-art lib-art-all">
-            <svg viewBox="0 0 24 24" width="22" height="22"><path fill="#fff" d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/></svg>
-          </div>
-          <div class="lib-item-text">
-            <div class="lib-item-title">All Music Library</div>
-            <div class="lib-item-sub">BST Indexed &bull; ${lib.length} songs</div>
-          </div>
-        </button>
-      `;
+      if (!q || 'all music library'.includes(q)) {
+        html += `
+          <button class="lib-item ${state.view === 'library' ? 'active' : ''}" data-nav="library">
+            <div class="lib-art lib-art-all">
+              <svg viewBox="0 0 24 24" width="22" height="22"><path fill="#fff" d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/></svg>
+            </div>
+            <div class="lib-item-text">
+              <div class="lib-item-title">All Music Library</div>
+              <div class="lib-item-sub">BST Indexed &bull; ${lib.length} songs</div>
+            </div>
+          </button>
+        `;
+      }
 
       for (const pl of playlists) {
+        if (q && !pl.name.toLowerCase().includes(q)) continue;
         const isActive = state.view === 'playlist' && state.activePlaylistViewId === pl.id;
         const isPlayingPl = activePlPlaying === pl.id && state.data.playback?.isPlaying;
         html += `
@@ -740,30 +760,37 @@
     }
 
     if (state.sidebarFilter === 'all' || state.sidebarFilter === 'dsa') {
-      if (state.sidebarFilter === 'all') {
+      const showDsa = !q || 'dsa inspector'.includes(q);
+      const showBench = !q || 'benchmarks lab'.includes(q);
+      if (state.sidebarFilter === 'all' && (showDsa || showBench)) {
         html += `<div class="sidebar-section-divider"></div>`;
       }
-      html += `
-        <button class="lib-item ${state.view === 'dsa' ? 'active' : ''}" data-nav="dsa">
-          <div class="lib-art lib-art-dsa">
-            <svg viewBox="0 0 16 16" width="20" height="20"><path fill="#fff" d="M8 1a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM3 11a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm10 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM7.25 5.4v2.35H3.75v2.85h1.5V9.25h5.5v1.35h1.5V7.75h-3.5V5.4h-1.5z"/></svg>
-          </div>
-          <div class="lib-item-text">
-            <div class="lib-item-title">DSA Inspector</div>
-            <div class="lib-item-sub">6 Live C++ Structures</div>
-          </div>
-        </button>
-
-        <button class="lib-item ${state.view === 'benchmarks' ? 'active' : ''}" data-nav="benchmarks">
-          <div class="lib-art lib-art-bench">
-            <svg viewBox="0 0 16 16" width="20" height="20"><path fill="#fff" d="M1 14V2h1.5v10.5H15V14H1zm3-3V7h2v4H4zm3.5 0V4.5h2V11h-2zm3.5 0V2.5h2V11h-2z"/></svg>
-          </div>
-          <div class="lib-item-text">
-            <div class="lib-item-title">Benchmarks Lab</div>
-            <div class="lib-item-sub">Sort &amp; Search Timing</div>
-          </div>
-        </button>
-      `;
+      if (showDsa) {
+        html += `
+          <button class="lib-item ${state.view === 'dsa' ? 'active' : ''}" data-nav="dsa">
+            <div class="lib-art lib-art-dsa">
+              <svg viewBox="0 0 16 16" width="20" height="20"><path fill="#fff" d="M8 1a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM3 11a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm10 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM7.25 5.4v2.35H3.75v2.85h1.5V9.25h5.5v1.35h1.5V7.75h-3.5V5.4h-1.5z"/></svg>
+            </div>
+            <div class="lib-item-text">
+              <div class="lib-item-title">DSA Inspector</div>
+              <div class="lib-item-sub">6 Live C++ Structures</div>
+            </div>
+          </button>
+        `;
+      }
+      if (showBench) {
+        html += `
+          <button class="lib-item ${state.view === 'benchmarks' ? 'active' : ''}" data-nav="benchmarks">
+            <div class="lib-art lib-art-bench">
+              <svg viewBox="0 0 16 16" width="20" height="20"><path fill="#fff" d="M1 14V2h1.5v10.5H15V14H1zm3-3V7h2v4H4zm3.5 0V4.5h2V11h-2zm3.5 0V2.5h2V11h-2z"/></svg>
+            </div>
+            <div class="lib-item-text">
+              <div class="lib-item-title">Benchmarks Lab</div>
+              <div class="lib-item-sub">Sort &amp; Search Timing</div>
+            </div>
+          </button>
+        `;
+      }
     }
 
     list.innerHTML = html;
@@ -3458,6 +3485,37 @@
       renderSidebar();
     });
 
+    // Sidebar expand, inline search, and sort controls
+    document.getElementById('btn-expand-sidebar')?.addEventListener('click', () => {
+      document.getElementById('left-sidebar')?.classList.toggle('expanded');
+    });
+    const sbSearchBtn = document.getElementById('btn-sidebar-search');
+    const sbSearchInput = document.getElementById('sidebar-search-input');
+    sbSearchBtn?.addEventListener('click', () => {
+      if (!sbSearchInput) return;
+      const hidden = sbSearchInput.classList.toggle('hidden');
+      if (!hidden) {
+        sbSearchInput.focus();
+      } else {
+        sbSearchInput.value = '';
+        state.sidebarSearch = '';
+        renderSidebar();
+      }
+    });
+    sbSearchInput?.addEventListener('input', () => {
+      state.sidebarSearch = sbSearchInput.value;
+      renderSidebar();
+    });
+    document.getElementById('btn-sidebar-sort')?.addEventListener('click', () => {
+      const order = ['recents', 'az', 'songs'];
+      const labels = { recents: 'Recents', az: 'Alphabetical', songs: 'Most songs' };
+      const next = order[(order.indexOf(state.sidebarSort) + 1) % order.length];
+      state.sidebarSort = next;
+      const lbl = document.getElementById('sidebar-sort-label');
+      if (lbl) lbl.textContent = labels[next];
+      renderSidebar();
+    });
+
     // Right panel tabs & toggles
     document.querySelectorAll('.right-tab').forEach(tab => {
       tab.addEventListener('click', () => {
@@ -3854,7 +3912,8 @@
                 name: info.name,
                 email: info.email,
                 picture: info.picture,
-                sub: info.sub
+                sub: info.sub,
+                accessToken: tokenResp.access_token
               }));
               renderAuthUI();
               document.getElementById('modal-google-login')?.classList.add('hidden');

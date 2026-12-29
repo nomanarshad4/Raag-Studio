@@ -86,16 +86,15 @@
       <!-- LEFT SIDEBAR: YOUR LIBRARY -->
       <aside class="left-sidebar" id="left-sidebar">
         <div class="sidebar-header">
-          <button class="sidebar-title-btn" id="btn-library-view">
-            <svg viewBox="0 0 24 24" width="22" height="22">
-              <path fill="currentColor" d="M3 22a1 1 0 0 1-1-1V3a1 1 0 0 1 2 0v18a1 1 0 0 1-1 1zM15.5 2.134A1 1 0 0 0 14 3v18a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V6.464a1 1 0 0 0-.5-.866l-6-3.464zM9 2a1 1 0 0 0-1 1v18a1 1 0 1 0 2 0V3a1 1 0 0 0-1-1z"/>
-            </svg>
+          <button class="sidebar-title-btn" id="btn-library-view" title="Your Library">
             <span>Your Library</span>
           </button>
           <div class="sidebar-header-actions">
-            <button class="create-pill-btn" id="btn-create-playlist" title="Create new playlist (Doubly Linked List)">
-              <svg viewBox="0 0 16 16" width="14" height="14"><path fill="currentColor" d="M8 1.5a.75.75 0 0 1 .75.75v5h5a.75.75 0 0 1 0 1.5h-5v5a.75.75 0 0 1-1.5 0v-5h-5a.75.75 0 0 1 0-1.5h5v-5A.75.75 0 0 1 8 1.5z"/></svg>
-              <span>Create</span>
+            <button class="sidebar-icon-btn" id="btn-create-playlist" title="Create playlist" aria-label="Create playlist">
+              <svg viewBox="0 0 16 16" width="16" height="16"><path fill="currentColor" d="M15.25 8a.75.75 0 0 1-.75.75H8.75v5.75a.75.75 0 0 1-1.5 0V8.75H1.5a.75.75 0 0 1 0-1.5h5.75V1.5a.75.75 0 0 1 1.5 0v5.75h5.75a.75.75 0 0 1 .75.75z"/></svg>
+            </button>
+            <button class="sidebar-icon-btn sidebar-expand-btn" id="btn-expand-sidebar" title="Expand Your Library" aria-label="Expand Your Library">
+              <svg viewBox="0 0 16 16" width="16" height="16"><path fill="currentColor" d="M6.53 9.47a.75.75 0 0 1 0 1.06l-2.72 2.72h1.94a.75.75 0 0 1 0 1.5H1.25v-4.5a.75.75 0 0 1 1.5 0v1.94l2.72-2.72a.75.75 0 0 1 1.06 0zm2.94-2.94a.75.75 0 0 1 0-1.06l2.72-2.72h-1.94a.75.75 0 0 1 0-1.5h4.5v4.5a.75.75 0 0 1-1.5 0V3.81l-2.72 2.72a.75.75 0 0 1-1.06 0z"/></svg>
             </button>
           </div>
         </div>
@@ -104,6 +103,19 @@
           <button class="chip active" data-filter="all">All</button>
           <button class="chip" data-filter="playlists">Playlists</button>
           <button class="chip" data-filter="dsa">DSA Tools</button>
+        </div>
+
+        <div class="sidebar-controls-row">
+          <div class="sidebar-search-wrap" id="sidebar-search-wrap">
+            <button class="sidebar-search-toggle" id="btn-sidebar-search" title="Search in Your Library" aria-label="Search in Your Library">
+              <svg viewBox="0 0 16 16" width="16" height="16"><path fill="currentColor" d="M7 1.75a5.25 5.25 0 1 0 0 10.5 5.25 5.25 0 0 0 0-10.5zM.25 7a6.75 6.75 0 1 1 12.096 4.12l3.184 3.185a.75.75 0 1 1-1.06 1.06L11.304 12.2A6.75 6.75 0 0 1 .25 7z"/></svg>
+            </button>
+            <input type="text" class="sidebar-search-input hidden" id="sidebar-search-input" placeholder="Search in Your Library" autocomplete="off" spellcheck="false" />
+          </div>
+          <button class="sidebar-sort-btn" id="btn-sidebar-sort" title="Sort library">
+            <span id="sidebar-sort-label">Recents</span>
+            <svg viewBox="0 0 16 16" width="16" height="16"><path fill="currentColor" d="M15 14.5H5V13h10v1.5zm0-5.75H5v-1.5h10v1.5zM15 3H5V1.5h10V3zM3 3H1V1.5h2V3zm0 11.5H1V13h2v1.5zm0-5.75H1v-1.5h2v1.5z"/></svg>
+          </button>
         </div>
 
         <div class="sidebar-list" id="sidebar-list">
