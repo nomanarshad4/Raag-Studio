@@ -427,6 +427,7 @@
     if (mCur) mCur.textContent = formatTime(cur);
     const mTot = document.getElementById('mobile-np-time-total');
     if (mTot) mTot.textContent = formatTime(dur);
+    updateActiveLyricLine(cur);
   }
 
   function syncAudioPlayback() {
@@ -558,6 +559,24 @@
 
   async function handleTrackEnded() {
     try {
+      const pb = state.data?.playback || {};
+      const hasPrio = (state.data?.priorityQueue?.length || 0) > 0;
+      const hasReg = (state.data?.regularQueue?.length || 0) > 0;
+      if (!hasPrio && !hasReg && !pb.repeatAll) {
+        const song = pb.currentSong;
+        const total = song ? (Number.isFinite(audioEl.duration) && audioEl.duration > 0 ? audioEl.duration : song.durationSec) : 0;
+        if (pb.isPlaying) {
+          const res = await apiPost('/api/playback/toggle', {});
+          if (res.state) {
+            applyState(res.state);
+          }
+        }
+        if (total > 0) {
+          updateProgressUI(total, total);
+        }
+        return;
+      }
+
       const res = await apiPost('/api/playback/next', { autoEnded: true });
       if (res.state) {
         // Force reset even if repeat-one replays same song
@@ -712,7 +731,7 @@
       }
     }
 
-    const qCount = (state.data.regularQueue?.length || 0) + (state.data.priorityQueue?.length || 0);
+    const qCount = state.data.priorityQueue?.length || 0;
     const qPill = document.getElementById('queue-count-pill');
     if (qCount > 0) {
       qPill.textContent = qCount;
@@ -1428,6 +1447,7 @@
         <div class="search-dropdown-header">Recent searches</div>
         <div class="search-dropdown-empty">No recent searches yet. Play a song or search by artist to build your history.</div>
       `;
+      loadLyricsForSong(curr);
       return;
     }
 
@@ -2497,6 +2517,82 @@
   }
 
   // ==================== RIGHT PANEL ====================
+  const clientLyricsCache = new Map();
+  let activeLyricLines = [];
+
+  function parseLrcLines(lrcText) {
+    const out = [];
+    for (const raw of String(lrcText || '').split(/\r?\n/)) {
+      const m = raw.match(/^\[(\d{1,2}):(\d{2}(?:\.\d{1,3})?)\]\s*(.*)$/);
+      if (m) {
+        const text = m[3].trim();
+        if (text) out.push({ time: Number(m[1]) * 60 + Number(m[2]), text });
+      }
+    }
+    return out;
+  }
+
+  function renderLyricsIntoDom(data) {
+    const body = document.getElementById('np-lyrics-body');
+    if (!body) return;
+    if (!data || !data.ok) {
+      activeLyricLines = [];
+      body.innerHTML = `<div class="np-lyrics-status">Couldn't find lyrics for this track.</div>`;
+      return;
+    }
+    const synced = parseLrcLines(data.syncedLyrics);
+    if (synced.length > 0) {
+      activeLyricLines = synced;
+      body.innerHTML = synced
+        .map((line, i) => `<div class="np-lyrics-line" data-lyric-idx="${i}">${esc(line.text)}</div>`)
+        .join('');
+      const curSec = Number(document.getElementById('progress-slider')?.value || 0) * ((state.data?.playback?.currentSong?.durationSec || 0) / 100);
+      updateActiveLyricLine(curSec);
+      return;
+    }
+    activeLyricLines = [];
+    const lines = String(data.plainLyrics || '').split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+    if (lines.length === 0) {
+      body.innerHTML = `<div class="np-lyrics-status">Couldn't find lyrics for this track.</div>`;
+      return;
+    }
+    body.innerHTML = lines
+      .map((line, i) => `<div class="np-lyrics-line ${i < 3 ? 'active' : ''}">${esc(line)}</div>`)
+      .join('');
+  }
+
+  function updateActiveLyricLine(currentSec) {
+    if (!activeLyricLines.length) return;
+    const body = document.getElementById('np-lyrics-body');
+    if (!body) return;
+    let activeIdx = 0;
+    for (let i = 0; i < activeLyricLines.length; i++) {
+      if (activeLyricLines[i].time <= currentSec + 0.35) activeIdx = i;
+      else break;
+    }
+    body.querySelectorAll('.np-lyrics-line').forEach((el, idx) => {
+      el.classList.toggle('active', idx === activeIdx);
+    });
+  }
+
+  async function loadLyricsForSong(song) {
+    if (!song) return;
+    const key = `${song.title}|${song.artist}`;
+    if (clientLyricsCache.has(key)) {
+      renderLyricsIntoDom(clientLyricsCache.get(key));
+      return;
+    }
+    try {
+      const data = await api(`/api/lyrics?title=${encodeURIComponent(song.title)}&artist=${encodeURIComponent(song.artist)}`);
+      clientLyricsCache.set(key, data);
+      if (state.data?.playback?.currentSong?.id === song.id) {
+        renderLyricsIntoDom(data);
+      }
+    } catch (_) {
+      renderLyricsIntoDom({ ok: false });
+    }
+  }
+
   function renderRightPanel() {
     const panel = document.getElementById('right-panel');
     panel.classList.toggle('hidden', !state.rightOpen);
@@ -2524,10 +2620,7 @@
       let nextVia = 'Playlist / Library';
       if (state.data.priorityQueue?.length > 0) {
         nextTrack = songById(state.data.priorityQueue[0].songId);
-        nextVia = `Priority Max-Heap (P${state.data.priorityQueue[0].priority})`;
-      } else if (state.data.regularQueue?.length > 0) {
-        nextTrack = songById(state.data.regularQueue[0]);
-        nextVia = 'FIFO Queue';
+        nextVia = `Next Playing (P${state.data.priorityQueue[0].priority})`;
       }
 
       body.innerHTML = `
@@ -2571,15 +2664,14 @@
           </div>
         </div>
 
-        <div class="np-card-box">
-          <div class="np-card-box-title">
-            <span>Premium Playback Engine</span>
-            <span class="mode-pill ${curr.hasAudio ? 'audio' : 'sim'}">${curr.hasAudio ? 'LOSSLESS AUDIO' : 'SIMULATED'}</span>
+        <div class="np-lyrics-card ${state.lyricsExpanded ? 'expanded' : ''}" id="np-lyrics-card" style="background: linear-gradient(160deg, ${esc(curr.coverColor || '#6e2a3e')}77 0%, rgba(18, 20, 29, 0.96) 100%);">
+          <div class="np-lyrics-header">
+            <span class="np-lyrics-title">Lyrics preview</span>
+            <button type="button" class="np-lyrics-toggle" id="btn-toggle-lyrics">${state.lyricsExpanded ? 'Show less' : 'Show lyrics'}</button>
           </div>
-          <div class="np-credit-row"><span class="np-credit-key">Served via DSA</span><span style="color:var(--spotify-green);font-weight:700;">${esc(sourceLabel(pb.lastSource))}</span></div>
-          <div class="np-credit-row"><span class="np-credit-key">Album</span><span>${esc(curr.album)}</span></div>
-          <div class="np-credit-row"><span class="np-credit-key">Genre</span><span>${esc(curr.genre)}</span></div>
-          <div class="np-credit-row"><span class="np-credit-key">Session Plays</span><span>${curr.playCount}</span></div>
+          <div class="np-lyrics-body" id="np-lyrics-body">
+            <div class="np-lyrics-status">Loading lyrics...</div>
+          </div>
         </div>
 
         <div class="np-card-box">
@@ -2598,6 +2690,7 @@
           ` : `<div style="font-size:12.5px;color:var(--text-secondary);">Queue empty — next track follows ${pb.repeatMode === 'all' ? 'Circular LL Repeat-All' : 'current playlist'}.</div>`}
         </div>
       `;
+      loadLyricsForSong(curr);
       return;
     }
 
@@ -2640,6 +2733,7 @@
             }).join('')
         }
       `;
+      loadLyricsForSong(curr);
       return;
     }
 
@@ -3732,8 +3826,16 @@
       });
     }
 
-    // Mobile Now Playing sheet transport buttons
+    // Mobile Now Playing sheet transport buttons & Lyrics expand toggle
     document.getElementById('right-panel-body').addEventListener('click', (e) => {
+      const toggleLyricsBtn = e.target.closest('#btn-toggle-lyrics');
+      if (toggleLyricsBtn) {
+        state.lyricsExpanded = !state.lyricsExpanded;
+        const card = document.getElementById('np-lyrics-card');
+        if (card) card.classList.toggle('expanded', state.lyricsExpanded);
+        toggleLyricsBtn.textContent = state.lyricsExpanded ? 'Show less' : 'Show lyrics';
+        return;
+      }
       const mBtn = e.target.closest('[data-mobile-transport]');
       if (!mBtn) return;
       const map = {
