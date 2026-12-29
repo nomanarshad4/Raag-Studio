@@ -111,8 +111,41 @@
     }, 2600);
   }
 
+  function getGuestSessionKey() {
+    try {
+      let sid = sessionStorage.getItem('soundspace_guest_sid');
+      if (!sid) {
+        sid = 'g_' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+        sessionStorage.setItem('soundspace_guest_sid', sid);
+      }
+      return sid;
+    } catch (_) {
+      return 'g_ephemeral';
+    }
+  }
+
+  function resetGuestSessionKey() {
+    try {
+      sessionStorage.removeItem('soundspace_guest_sid');
+    } catch (_) {}
+    return getGuestSessionKey();
+  }
+
+  function getActiveUserKey() {
+    const user = loadStoredGoogleUser();
+    if (user && (user.sub || user.email)) {
+      const id = String(user.sub || user.email).replace(/[^a-zA-Z0-9_@.-]/g, '_');
+      return `u_${id}`;
+    }
+    return getGuestSessionKey();
+  }
+
   async function api(url, opts = {}) {
-    const res = await fetch(url, opts);
+    const headers = new Headers(opts.headers || {});
+    if (typeof url === 'string' && url.startsWith('/api/')) {
+      headers.set('X-SoundSpace-User', getActiveUserKey());
+    }
+    const res = await fetch(url, { ...opts, headers });
     if (!res.ok) {
       const txt = await res.text();
       throw new Error(txt || `HTTP ${res.status}`);
@@ -370,7 +403,15 @@
     if (!state.isSeeking) {
       document.getElementById('progress-fill').style.width = `${pct}%`;
       document.getElementById('progress-slider').value = pct;
+      const miniFill = document.getElementById('mobile-mini-progress-fill');
+      if (miniFill) miniFill.style.width = `${pct}%`;
+      const mNpFill = document.getElementById('mobile-np-progress-fill');
+      if (mNpFill) mNpFill.style.width = `${pct}%`;
     }
+    const mCur = document.getElementById('mobile-np-time-cur');
+    if (mCur) mCur.textContent = formatTime(cur);
+    const mTot = document.getElementById('mobile-np-time-total');
+    if (mTot) mTot.textContent = formatTime(dur);
   }
 
   function syncAudioPlayback() {
@@ -525,13 +566,46 @@
   });
 
   // ==================== STATE SYNC & NAVIGATION ====================
+  let isInitialUserSyncDone = false;
+
+  function saveSignedInUserPrefs(st) {
+    if (!isInitialUserSyncDone || !st) return;
+    const user = loadStoredGoogleUser();
+    if (!user || !(user.sub || user.email)) return;
+    try {
+      const key = `soundspace_user_prefs_${getActiveUserKey()}`;
+      const lib = Array.isArray(st.library) ? st.library : [];
+      const likedIds = lib.filter(s => s.liked).map(s => s.id);
+      const addedSongs = lib.filter(s => s.id >= 26);
+      const playlists = Array.isArray(st.playlists) ? st.playlists : [];
+      localStorage.setItem(key, JSON.stringify({ likedIds, addedSongs, playlists }));
+    } catch (_) {}
+  }
+
   async function fetchFullState() {
+    const user = loadStoredGoogleUser();
+    if (user && (user.sub || user.email) && !isInitialUserSyncDone) {
+      try {
+        const raw = localStorage.getItem(`soundspace_user_prefs_${getActiveUserKey()}`);
+        if (raw) {
+          const prefs = JSON.parse(raw);
+          const syncRes = await apiPost('/api/user/sync', prefs);
+          isInitialUserSyncDone = true;
+          if (syncRes && syncRes.state) {
+            applyState(syncRes.state);
+            return;
+          }
+        }
+      } catch (_) {}
+    }
+    isInitialUserSyncDone = true;
     const data = await api('/api/state');
     applyState(data);
   }
 
   function applyState(newState) {
     state.data = newState;
+    saveSignedInUserPrefs(newState);
     const preserveSort = state.view === 'library' && state.lastSortStats !== null;
     if (!preserveSort) {
       state.sortedSongs = null;
@@ -568,11 +642,18 @@
   }
 
   function updateNavButtons() {
-    document.getElementById('btn-nav-back').disabled = state.navIndex <= 0;
-    document.getElementById('btn-nav-forward').disabled = state.navIndex >= state.navHistory.length - 1;
-    document.getElementById('btn-home').classList.toggle('active', state.view === 'home');
+    const backBtn = document.getElementById('btn-nav-back');
+    const fwdBtn = document.getElementById('btn-nav-forward');
+    if (backBtn) backBtn.disabled = state.navIndex <= 0;
+    if (fwdBtn) fwdBtn.disabled = state.navIndex >= state.navHistory.length - 1;
+    document.getElementById('btn-home')?.classList.toggle('active', state.view === 'home');
     const browseBtn = document.getElementById('btn-open-search');
     if (browseBtn) browseBtn.classList.toggle('active', state.view === 'search');
+
+    const activeMobileTab = (state.view === 'playlist' || state.view === 'liked') ? 'library' : state.view;
+    document.querySelectorAll('.mobile-nav-btn').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.mnav === activeMobileTab);
+    });
   }
 
   // ==================== RENDERERS ====================
@@ -590,13 +671,15 @@
     const undoCount = state.data.undoStack ? state.data.undoStack.length : 0;
     const undoBadge = document.getElementById('undo-count-badge');
     const undoBtn = document.getElementById('btn-undo-top');
-    if (undoCount > 0) {
-      undoBadge.textContent = undoCount;
-      undoBadge.classList.remove('hidden');
-      undoBtn.title = `Undo: ${state.data.undoStack[0].label} (${undoCount} in Undo Stack)`;
-    } else {
-      undoBadge.classList.add('hidden');
-      undoBtn.title = 'Undo Stack is empty';
+    if (undoBadge && undoBtn) {
+      if (undoCount > 0) {
+        undoBadge.textContent = undoCount;
+        undoBadge.classList.remove('hidden');
+        undoBtn.title = `Undo: ${state.data.undoStack[0].label} (${undoCount} in Undo Stack)`;
+      } else {
+        undoBadge.classList.add('hidden');
+        undoBtn.title = 'Undo Stack is empty';
+      }
     }
 
     const qCount = (state.data.regularQueue?.length || 0) + (state.data.priorityQueue?.length || 0);
@@ -2239,6 +2322,35 @@
           </button>
         </div>
 
+        <div class="mobile-np-controls">
+          <div class="mobile-np-progress-row">
+            <div class="mobile-np-bar"><div class="mobile-np-bar-fill" id="mobile-np-progress-fill" style="width:${curr.durationSec ? Math.min(100, ((pb.elapsedSec || 0) / curr.durationSec) * 100) : 0}%"></div></div>
+            <div class="mobile-np-times">
+              <span id="mobile-np-time-cur">${formatTime(pb.elapsedSec || 0)}</span>
+              <span id="mobile-np-time-total">${formatTime(curr.durationSec)}</span>
+            </div>
+          </div>
+          <div class="mobile-np-transport">
+            <button type="button" class="transport-btn ${pb.shuffle ? 'active' : ''}" data-mobile-transport="shuffle" aria-label="Shuffle">
+              <svg viewBox="0 0 16 16" width="18" height="18"><path fill="currentColor" d="M13.151.922a.75.75 0 1 0-1.06 1.06L13.109 3H11.16a3.75 3.75 0 0 0-2.873 1.34l-6.173 7.356A2.25 2.25 0 0 1 .39 12.5H0V14h.391a3.75 3.75 0 0 0 2.873-1.34l6.173-7.356a2.25 2.25 0 0 1 1.724-.804h1.947l-1.017 1.018a.75.75 0 0 0 1.06 1.06L15.98 3.75 13.15.922zM.391 3.5H0V2h.391c1.109 0 2.16.49 2.873 1.34L4.89 5.277l-.979 1.167-1.796-2.14A2.25 2.25 0 0 0 .39 3.5z"/><path fill="currentColor" d="m7.5 10.723.98-1.167.957 1.14a2.25 2.25 0 0 0 1.724.804h1.947l-1.017-1.018a.75.75 0 1 1 1.06-1.06l2.829 2.828-2.829 2.828a.75.75 0 1 1-1.06-1.06L13.109 13H11.16a3.75 3.75 0 0 1-2.873-1.34l-.787-.938z"/></svg>
+            </button>
+            <button type="button" class="transport-btn" data-mobile-transport="prev" aria-label="Previous">
+              <svg viewBox="0 0 16 16" width="22" height="22"><path fill="currentColor" d="M3.3 1a.7.7 0 0 1 .7.7v5.15l9.95-5.744a.7.7 0 0 1 1.05.606v12.575a.7.7 0 0 1-1.05.607L4 9.149V14.3a.7.7 0 0 1-.7.7H1.7a.7.7 0 0 1-.7-.7V1.7a.7.7 0 0 1 .7-.7h1.6z"/></svg>
+            </button>
+            <button type="button" class="mobile-np-play-btn" data-mobile-transport="toggle" aria-label="Play or Pause">
+              <svg viewBox="0 0 16 16" width="22" height="22">${pb.isPlaying
+                ? '<path fill="currentColor" d="M2.7 1a.7.7 0 0 0-.7.7v12.6a.7.7 0 0 0 .7.7h2.6a.7.7 0 0 0 .7-.7V1.7a.7.7 0 0 0-.7-.7H2.7zm8 0a.7.7 0 0 0-.7.7v12.6a.7.7 0 0 0 .7.7h2.6a.7.7 0 0 0 .7-.7V1.7a.7.7 0 0 0-.7-.7h-2.6z"/>'
+                : '<path fill="currentColor" d="M3 1.713a.7.7 0 0 1 1.05-.607l10.89 6.288a.7.7 0 0 1 0 1.212L4.05 14.894A.7.7 0 0 1 3 14.288V1.713z"/>'}</svg>
+            </button>
+            <button type="button" class="transport-btn" data-mobile-transport="next" aria-label="Next">
+              <svg viewBox="0 0 16 16" width="22" height="22"><path fill="currentColor" d="M12.7 1a.7.7 0 0 0-.7.7v5.15L2.05 1.107A.7.7 0 0 0 1 1.712v12.575a.7.7 0 0 0 1.05.607L12 9.149V14.3a.7.7 0 0 0 .7.7h1.6a.7.7 0 0 0 .7-.7V1.7a.7.7 0 0 0-.7-.7h-1.6z"/></svg>
+            </button>
+            <button type="button" class="transport-btn ${pb.repeatMode === 'all' || pb.repeatMode === 'one' ? 'active' : ''}" data-mobile-transport="repeat" aria-label="Repeat">
+              <svg viewBox="0 0 16 16" width="18" height="18"><path fill="currentColor" d="M0 4.75A3.75 3.75 0 0 1 3.75 1h8.5A3.75 3.75 0 0 1 16 4.75v5a3.75 3.75 0 0 1-3.75 3.75H9.81l1.018 1.018a.75.75 0 1 1-1.06 1.06L6.939 12.75l2.829-2.828a.75.75 0 1 1 1.06 1.06L9.811 12h2.439a2.25 2.25 0 0 0 2.25-2.25v-5a2.25 2.25 0 0 0-2.25-2.25h-8.5A2.25 2.25 0 0 0 1.5 4.75v5A2.25 2.25 0 0 0 3.75 12H5v1.5H3.75A3.75 3.75 0 0 1 0 9.75v-5z"/></svg>
+            </button>
+          </div>
+        </div>
+
         <div class="np-card-box">
           <div class="np-card-box-title">
             <span>Premium Playback Engine</span>
@@ -3199,14 +3311,14 @@
       navigateTo('search');
     });
 
-    document.getElementById('btn-nav-back').addEventListener('click', () => {
+    document.getElementById('btn-nav-back')?.addEventListener('click', () => {
       if (state.navIndex > 0) {
         state.navIndex--;
         const entry = state.navHistory[state.navIndex];
         navigateTo(entry.view, entry.playlistId, false);
       }
     });
-    document.getElementById('btn-nav-forward').addEventListener('click', () => {
+    document.getElementById('btn-nav-forward')?.addEventListener('click', () => {
       if (state.navIndex < state.navHistory.length - 1) {
         state.navIndex++;
         const entry = state.navHistory[state.navIndex];
@@ -3292,9 +3404,15 @@
     });
 
     // Top bar actions
-    document.getElementById('btn-undo-top').addEventListener('click', triggerUndo);
-    document.getElementById('btn-add-song-top').addEventListener('click', () => {
+    document.getElementById('btn-undo-top')?.addEventListener('click', triggerUndo);
+    document.getElementById('btn-add-song-top')?.addEventListener('click', () => {
       document.getElementById('modal-add-song').classList.remove('hidden');
+    });
+    document.getElementById('btn-nav-support')?.addEventListener('click', () => {
+      navigateTo('dsa');
+    });
+    document.getElementById('btn-nav-download')?.addEventListener('click', () => {
+      showToast('SoundSpace Web Player — running directly from your local C++ engine.', true);
     });
     document.getElementById('btn-create-playlist').addEventListener('click', () => {
       document.getElementById('modal-create-playlist').classList.remove('hidden');
@@ -3349,7 +3467,48 @@
     });
     document.getElementById('btn-close-right').addEventListener('click', () => {
       state.rightOpen = false;
+      document.getElementById('right-panel').classList.remove('force-open');
       renderRightPanel();
+    });
+
+    // Mobile bottom navigation
+    document.querySelectorAll('.mobile-nav-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const targetView = btn.dataset.mnav;
+        document.getElementById('right-panel').classList.remove('force-open');
+        navigateTo(targetView);
+        if (targetView === 'search') {
+          setTimeout(() => document.getElementById('global-search-input')?.focus(), 50);
+        }
+      });
+    });
+
+    // Mobile mini-player tap -> open full-screen Now Playing sheet
+    const playerLeft = document.querySelector('.player-left');
+    if (playerLeft) {
+      playerLeft.addEventListener('click', (e) => {
+        if (window.innerWidth > 768) return;
+        if (e.target.closest('#btn-np-like')) return;
+        state.rightOpen = true;
+        state.rightTab = 'now-playing';
+        document.getElementById('right-panel').classList.add('force-open');
+        renderRightPanel();
+      });
+    }
+
+    // Mobile Now Playing sheet transport buttons
+    document.getElementById('right-panel-body').addEventListener('click', (e) => {
+      const mBtn = e.target.closest('[data-mobile-transport]');
+      if (!mBtn) return;
+      const map = {
+        shuffle: 'btn-shuffle',
+        prev: 'btn-prev',
+        toggle: 'btn-play-pause',
+        next: 'btn-next',
+        repeat: 'btn-repeat'
+      };
+      const targetId = map[mBtn.dataset.mobileTransport];
+      if (targetId) document.getElementById(targetId)?.click();
     });
     document.getElementById('btn-toggle-np').addEventListener('click', () => {
       if (state.rightOpen && state.rightTab === 'now-playing') {
@@ -3633,6 +3792,7 @@
   function renderAuthUI() {
     const user = loadStoredGoogleUser();
     const loginBtn = document.getElementById('btn-open-login');
+    const signupBtn = document.getElementById('btn-open-signup');
     const profileBtn = document.getElementById('btn-profile-menu');
     const avatarEl = document.getElementById('profile-avatar-el');
     const nameEl = document.getElementById('dropdown-user-name');
@@ -3641,6 +3801,7 @@
 
     if (user) {
       loginBtn.classList.add('hidden');
+      signupBtn?.classList.add('hidden');
       profileBtn.classList.remove('hidden');
       if (user.picture) {
         avatarEl.innerHTML = `<img src="${esc(user.picture)}" alt="${esc(user.name || 'User')}" />`;
@@ -3651,6 +3812,7 @@
       if (emailEl) emailEl.innerHTML = `<span class="dot-green"></span> ${esc(user.email || 'Google Account')}`;
     } else {
       loginBtn.classList.remove('hidden');
+      signupBtn?.classList.remove('hidden');
       profileBtn.classList.add('hidden');
     }
   }
@@ -3663,6 +3825,9 @@
     } catch (_) {}
 
     document.getElementById('btn-open-login')?.addEventListener('click', () => {
+      document.getElementById('modal-google-login')?.classList.remove('hidden');
+    });
+    document.getElementById('btn-open-signup')?.addEventListener('click', () => {
       document.getElementById('modal-google-login')?.classList.remove('hidden');
     });
 
@@ -3693,6 +3858,8 @@
               }));
               renderAuthUI();
               document.getElementById('modal-google-login')?.classList.add('hidden');
+              isInitialUserSyncDone = false;
+              await fetchFullState();
               showToast(`Signed in as ${info.name || info.email}`, true);
             } catch (err) {
               showToast('Could not fetch Google profile');
@@ -3703,10 +3870,13 @@
       tokenClient.requestAccessToken({ prompt: 'select_account' });
     });
 
-    document.getElementById('menu-google-signout')?.addEventListener('click', () => {
+    document.getElementById('menu-google-signout')?.addEventListener('click', async () => {
       localStorage.removeItem(AUTH_STORAGE_KEY);
+      resetGuestSessionKey();
+      isInitialUserSyncDone = false;
       document.getElementById('profile-dropdown')?.classList.add('hidden');
       renderAuthUI();
+      await fetchFullState();
       showToast('Signed out');
     });
   }
