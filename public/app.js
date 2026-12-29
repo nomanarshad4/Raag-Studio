@@ -13,6 +13,7 @@
     sidebarFilter: 'all',    // all | playlists
     sidebarSearch: '',
     sidebarSort: 'recents',  // recents | recommended
+    mobileLibraryOpen: false,
     recommendedRandomIds: null,
     recentPlayedSongIds: (() => {
       try {
@@ -668,6 +669,8 @@
   }
 
   function navigateTo(view, playlistId = null, pushHistory = true) {
+    state.mobileLibraryOpen = false;
+    document.querySelector('.workspace')?.classList.remove('mobile-library-active');
     state.view = view;
     state.activePlaylistViewId = playlistId;
 
@@ -699,7 +702,9 @@
     const browseBtn = document.getElementById('btn-open-search');
     if (browseBtn) browseBtn.classList.toggle('active', state.view === 'search');
 
-    const activeMobileTab = (state.view === 'playlist' || state.view === 'liked') ? 'library' : state.view;
+    const activeMobileTab = state.mobileLibraryOpen
+      ? 'library'
+      : (state.view === 'playlist' || state.view === 'liked') ? 'library' : state.view;
     document.querySelectorAll('.mobile-nav-btn').forEach(btn => {
       btn.classList.toggle('active', btn.dataset.mnav === activeMobileTab);
     });
@@ -2611,7 +2616,15 @@
 
     if (state.rightTab === 'now-playing') {
       if (!curr) {
-        body.innerHTML = `<div style="padding:28px 0;color:var(--text-secondary);text-align:center;">Play any song to see details here.</div>`;
+        body.innerHTML = `
+          <div class="np-card-box" style="margin-top:16px;padding:28px 18px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:12px;">
+            <div style="width:64px;height:64px;border-radius:16px;background:linear-gradient(135deg, rgba(255,122,24,0.2), rgba(59,130,246,0.2));border:1px solid rgba(255,255,255,0.1);display:flex;align-items:center;justify-content:center;color:var(--text-primary);">
+              <svg viewBox="0 0 24 24" width="28" height="28"><path fill="currentColor" d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z"/></svg>
+            </div>
+            <div style="font-size:16px;font-weight:700;color:var(--text-primary);">No song playing right now</div>
+            <div style="font-size:12.5px;color:var(--text-secondary);line-height:1.45;">Select any track from Home, Search, or Your Library to start listening.</div>
+          </div>
+        `;
         return;
       }
 
@@ -3806,6 +3819,13 @@
       btn.addEventListener('click', () => {
         const targetView = btn.dataset.mnav;
         document.getElementById('right-panel').classList.remove('force-open');
+        if (targetView === 'library') {
+          state.mobileLibraryOpen = true;
+          document.querySelector('.workspace')?.classList.add('mobile-library-active');
+          updateNavButtons();
+          renderSidebar();
+          return;
+        }
         navigateTo(targetView);
         if (targetView === 'search') {
           setTimeout(() => document.getElementById('global-search-input')?.focus(), 50);
