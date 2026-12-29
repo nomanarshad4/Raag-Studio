@@ -899,6 +899,31 @@ button {
   flex-direction: column;
 }
 
+.reopen-right-btn {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  z-index: 25;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: rgba(16, 18, 26, 0.85);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-secondary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  transition: color 0.15s, background 0.15s, border-color 0.15s, transform 0.12s;
+}
+.reopen-right-btn:hover {
+  color: var(--text-primary);
+  background: var(--bg-hover);
+  border-color: var(--border-hover);
+  transform: scale(1.06);
+}
+
 .stage-gradient {
   position: absolute;
   top: 0;
@@ -3206,4 +3231,176 @@ button {
   .form-grid {
     grid-template-columns: 1fr;
   }
+}
+
+/* ==================== SUPPORT & GUIDELINES PAGE ==================== */
+.support-page {
+  padding: 20px 8px 40px;
+  max-width: 960px;
+}
+
+.support-hero {
+  margin-bottom: 24px;
+}
+
+.support-badge {
+  display: inline-block;
+  padding: 4px 12px;
+  border-radius: var(--radius-pill);
+  background: rgba(59, 130, 246, 0.16);
+  border: 1px solid rgba(59, 130, 246, 0.35);
+  color: #93c5fd;
+  font-size: 12px;
+  font-weight: 700;
+  margin-bottom: 10px;
+}
+
+.support-title {
+  font-size: 32px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: #ffffff;
+  margin-bottom: 8px;
+}
+
+.support-subtitle {
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--text-secondary);
+  max-width: 660px;
+}
+
+.support-contact-card {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 12px;
+  padding: 20px 22px;
+  margin-bottom: 28px;
+}
+
+.support-contact-heading {
+  font-size: 18px;
+  font-weight: 700;
+  color: #ffffff;
+  margin-bottom: 6px;
+}
+
+.support-contact-desc {
+  font-size: 13.5px;
+  color: var(--text-secondary);
+  margin-bottom: 14px;
+}
+
+.support-email-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.support-email-link {
+  font-family: var(--font-mono);
+  font-size: 14px;
+  font-weight: 600;
+  color: #1ed760;
+  background: rgba(30, 215, 96, 0.1);
+  border: 1px solid rgba(30, 215, 96, 0.3);
+  padding: 7px 14px;
+  border-radius: 8px;
+  text-decoration: none;
+}
+.support-email-link:hover {
+  background: rgba(30, 215, 96, 0.18);
+}
+
+.support-copy-btn,
+.support-mail-btn {
+  height: 36px;
+  padding: 0 16px;
+  border-radius: var(--radius-pill);
+  font-size: 13px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  transition: transform 0.12s ease, background 0.15s ease;
+}
+
+.support-copy-btn {
+  background: #2a2a2a;
+  color: #ffffff;
+}
+.support-copy-btn:hover {
+  background: #383838;
+  transform: scale(1.03);
+}
+
+.support-mail-btn {
+  background: #ffffff;
+  color: #000000;
+}
+.support-mail-btn:hover {
+  background: #f0f0f0;
+  transform: scale(1.03);
+}
+
+.support-section-heading {
+  font-size: 20px;
+  font-weight: 700;
+  color: #ffffff;
+  margin-bottom: 14px;
+}
+
+.support-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 14px;
+}
+
+.support-card {
+  background: #14161f;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 10px;
+  padding: 18px;
+}
+
+.support-card h3 {
+  font-size: 15px;
+  font-weight: 700;
+  color: #ffffff;
+  margin-bottom: 10px;
+}
+
+.support-card ul {
+  padding-left: 18px;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.support-card li {
+  font-size: 13px;
+  line-height: 1.5;
+  color: #b3b3b3;
+}
+
+.support-card li strong {
+  color: #ffffff;
+}
+
+.support-card li a {
+  color: #1ed760;
+  text-decoration: underline;
+}
+
+.support-card kbd {
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  color: #ffffff;
+  font-family: var(--font-mono);
+  font-size: 11px;
 }

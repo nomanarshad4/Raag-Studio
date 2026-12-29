@@ -674,6 +674,9 @@
     if (backBtn) backBtn.disabled = state.navIndex <= 0;
     if (fwdBtn) fwdBtn.disabled = state.navIndex >= state.navHistory.length - 1;
     document.getElementById('btn-home')?.classList.toggle('active', state.view === 'home');
+    document.getElementById('btn-home-bar')?.classList.toggle('active', state.view === 'home');
+    document.getElementById('btn-open-dsa-bar')?.classList.toggle('active', state.view === 'dsa');
+    document.getElementById('btn-open-bench-bar')?.classList.toggle('active', state.view === 'benchmarks');
     const browseBtn = document.getElementById('btn-open-search');
     if (browseBtn) browseBtn.classList.toggle('active', state.view === 'search');
 
@@ -949,7 +952,83 @@
           requestAnimationFrame(() => drawBenchmarkCharts(state.benchData.points));
         }
         break;
+      case 'support':
+        setStageGradient('#3b82f6');
+        container.innerHTML = buildSupportView();
+        break;
     }
+  }
+
+  function buildSupportView() {
+    const supportEmail = 'support@soundspace-dsa.app';
+    return `
+      <div class="support-page">
+        <div class="support-hero">
+          <span class="support-badge">Help Center &amp; Guidelines</span>
+          <h1 class="support-title">SoundSpace Support</h1>
+          <p class="support-subtitle">Everything you need to know about using SoundSpace, community &amp; usage guidelines, keyboard shortcuts, and how to reach our team.</p>
+        </div>
+
+        <div class="support-contact-card">
+          <div class="support-contact-info">
+            <h2 class="support-contact-heading">Contact Us</h2>
+            <p class="support-contact-desc">Found a bug, broken audio stream, or have a feature request? Reach out directly via email and we will get back to you.</p>
+            <div class="support-email-row">
+              <a class="support-email-link" href="mailto:${supportEmail}">${supportEmail}</a>
+              <button type="button" class="support-copy-btn" data-action="copy-support-email" data-email="${supportEmail}">Copy Email</button>
+              <a class="support-mail-btn" href="mailto:${supportEmail}?subject=SoundSpace%20Support%20Request">Send Email</a>
+            </div>
+          </div>
+        </div>
+
+        <h2 class="support-section-heading">Platform Guidelines</h2>
+        <div class="support-grid">
+          <div class="support-card">
+            <h3>1. Playback &amp; Queue</h3>
+            <ul>
+              <li>Click any track card or row to start streaming immediately.</li>
+              <li>Use <strong>+Q</strong> to add a track to the regular FIFO Queue, or the star/priority action to push it to the Priority Queue.</li>
+              <li>Toggle <strong>Repeat</strong> and <strong>Shuffle</strong> from the bottom player bar; use Previous to step back through the Playback History Stack.</li>
+            </ul>
+          </div>
+
+          <div class="support-card">
+            <h3>2. Playlists &amp; Library</h3>
+            <ul>
+              <li>Create custom playlists using the <strong>+</strong> button in <strong>Your Library</strong>.</li>
+              <li>Heart any track to save it to <strong>Liked Songs</strong> for quick access.</li>
+              <li>Use the sidebar search icon and sort toggle (<strong>Recents</strong>, <strong>Recommended</strong>, <strong>Alphabetical</strong>) to organize your library.</li>
+            </ul>
+          </div>
+
+          <div class="support-card">
+            <h3>3. Search &amp; Shortcuts</h3>
+            <ul>
+              <li>Use the top search bar (<em>What do you want to play?</em>) to search songs, artists, albums, and online tracks.</li>
+              <li>Press <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>L</kbd> to jump straight to the search bar.</li>
+              <li>Press <kbd>Space</kbd> (when not typing) to play or pause the current track.</li>
+            </ul>
+          </div>
+
+          <div class="support-card">
+            <h3>4. Account &amp; Sync</h3>
+            <ul>
+              <li>Sign in with Google via <strong>Log in</strong> or <strong>Sign up</strong> in the top-right bar to save your playlists and liked songs.</li>
+              <li>Your recent listening history is tracked automatically in your browser session.</li>
+            </ul>
+          </div>
+
+          <div class="support-card">
+            <h3>5. Usage &amp; Content Guidelines</h3>
+            <ul>
+              <li>SoundSpace is built for personal listening and educational DSA demonstration.</li>
+              <li>Do not upload or distribute copyrighted material without permission.</li>
+              <li>Report any playback issues, UI bugs, or broken links to <a href="mailto:${supportEmail}">${supportEmail}</a>.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    `;
   }
 
   function buildTrackTableHtml(songs, options = {}) {
@@ -3287,6 +3366,14 @@
           applyState(res.state);
           return;
         }
+        if (act === 'copy-support-email') {
+          const email = actionBtn.dataset.email || 'support@soundspace-dsa.app';
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(email);
+          }
+          showToast(`Copied ${email} to clipboard`, true);
+          return;
+        }
         if (act === 'q-remove') {
           const res = await api(`/api/queue/regular/${idx}`, { method: 'DELETE' });
           applyState(res.state);
@@ -3544,7 +3631,7 @@
       document.getElementById('modal-add-song').classList.remove('hidden');
     });
     document.getElementById('btn-nav-support')?.addEventListener('click', () => {
-      navigateTo('dsa');
+      navigateTo('support');
     });
     document.getElementById('btn-create-playlist').addEventListener('click', () => {
       document.getElementById('modal-create-playlist').classList.remove('hidden');
@@ -3697,8 +3784,9 @@
       }
       renderRightPanel();
     });
-    document.getElementById('btn-open-dsa-bar').addEventListener('click', () => navigateTo('dsa'));
-    document.getElementById('btn-open-bench-bar').addEventListener('click', () => navigateTo('benchmarks'));
+    document.getElementById('btn-home-bar')?.addEventListener('click', () => navigateTo('home'));
+    document.getElementById('btn-open-dsa-bar').addEventListener('click', () => navigateTo(state.view === 'dsa' ? 'home' : 'dsa'));
+    document.getElementById('btn-open-bench-bar').addEventListener('click', () => navigateTo(state.view === 'benchmarks' ? 'home' : 'benchmarks'));
 
     // Player Bar Transport
     document.getElementById('btn-play-pause').addEventListener('click', async () => {
