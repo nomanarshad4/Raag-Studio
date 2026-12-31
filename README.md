@@ -1,6 +1,6 @@
 # SoundSpace (Raag Studio)
 
-Spotify-inspired music streaming & Data Structures and Algorithms (DSA) studio—featuring a **C++14 DSA Engine** for local execution, a **TypeScript + Node.js** serverless API on Vercel, **Supabase** (PostgreSQL + Storage) for per-user cloud persistence, **LRCLIB** synced lyrics, and a **Spotify-style responsive desktop & mobile UI**.
+Music streaming & Data Structures and Algorithms (DSA) studio featuring a **C++14 DSA Engine** for local execution, a **TypeScript + Node.js** serverless API on Vercel, **Supabase** (PostgreSQL + Storage) for per-user cloud persistence, **LRCLIB** synced lyrics, and a **Spotify-style responsive desktop & mobile UI**.
 
 **Live Demo:** [soundspace-dsa.vercel.app](https://soundspace-dsa.vercel.app/)
 
