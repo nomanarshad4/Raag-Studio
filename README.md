@@ -4,6 +4,18 @@ Spotify-inspired music streaming & Data Structures and Algorithms (DSA) studioâ€
 
 **Live Demo:** [soundspace-dsa.vercel.app](https://soundspace-dsa.vercel.app/)
 
+<p align="center">
+  <img src="docs/screenshots/hero.png" alt="SoundSpace Desktop UI" width="100%" />
+</p>
+
+---
+
+## Preview
+
+| Desktop Workspace | Spotify-Style Mobile UI |
+| :---: | :---: |
+| <img src="docs/screenshots/hero.png" alt="SoundSpace Desktop Workspace" width="100%" /> | <img src="docs/screenshots/mobile.png" alt="SoundSpace Mobile UI" width="240" /> |
+
 ---
 
 ## Stack
