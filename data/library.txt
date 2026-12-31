@@ -17,10 +17,10 @@
 16|Bohemian Rhapsody|Queen|A Night At The Opera|Rock|354||#9e1c34|0|0|yt:BSTsnWoslP4|/covers/song_16.webp
 17|Cornfield Chase|Hans Zimmer|Interstellar (Original Motion Picture Soundtrack)|Classical|127||#2d46b9|0|0|yt:7GlsxNI4LVI|/covers/song_17.webp
 18|So What|Miles Davis|Kind of Blue|Jazz|548||#148a08|0|0|yt:9rD3zdscDRQ|/covers/song_18.webp
-19|Yellow|Coldplay|Parachutes|Alternative|269||#1db954|0|1|yt:9qnqYL0eNNI|/covers/song_19.webp
-20|Tere Pyar Main|Kaavish|Gunkali (Original Score)|Soundtrack|303||#1db954|0|5|yt:d1neWwouL78|/covers/song_20.webp
-21|O Yaara|Abdul Hannan & Kaavish|O Yaara - Single|Pop|276||#e8115b|0|4|yt:8AvgNeCOFQs|/covers/song_21.webp
+19|Yellow|Coldplay|Parachutes|Alternative|269|yellow.mp3|#1db954|0|1|yt:9qnqYL0eNNI|/covers/song_19.webp
+20|Tere Pyar Main|Kaavish|Gunkali (Original Score)|Soundtrack|303|tere_pyar_main.m4a|#1db954|0|5|yt:d1neWwouL78|/covers/song_20.webp
+21|O Yaara|Abdul Hannan & Kaavish|O Yaara - Single|Pop|276|o_yaara.m4a|#e8115b|0|4|yt:8AvgNeCOFQs|/covers/song_21.webp
 22|Faasle|Kaavish & Qurat-ul-Ain Balouch|Coke Studio Season 10: Episode 2 - EP|Worldwide|311||#5038a0|0|2|yt:ZXtsN7G28Xw|/covers/song_22.webp
 23|Loosing Interest (feat. Shiloh Dynasty)|timmies|Passion & Confusion (feat. Shiloh Dynasty) - EP|Hip-Hop/Rap|118||#1db954|0|1|yt:IVdBIDSq-9Q|/covers/song_23.webp
-24|Bhool|Murtaza Qizilbash|Bhool - Single|Alternative|245||#1db954|0|6|yt:J03k42UlJVE|/covers/song_24.webp
+24|Bhool|Murtaza Qizilbash|Bhool - Single|Alternative|245|bhool.m4a|#1db954|0|6|yt:J03k42UlJVE|/covers/song_24.webp
 25|Bhool Bhulaiyaa|Pritam & Neeraj Shridhar|Bhool Bhulaiyaa (Original Motion Picture Soundtrack)|Bollywood|325||#5038a0|0|1|yt:sTZiSQ1PZ9g|/covers/song_25.webp

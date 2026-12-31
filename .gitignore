@@ -24,3 +24,4 @@ temp/
 data_test_tmp/
 ~$*
 .vercel/
+node_modules/

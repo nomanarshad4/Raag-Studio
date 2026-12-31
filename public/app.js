@@ -15,14 +15,7 @@
     sidebarSort: 'recents',  // recents | recommended
     mobileLibraryOpen: false,
     recommendedRandomIds: null,
-    recentPlayedSongIds: (() => {
-      try {
-        const raw = localStorage.getItem('soundspace_recent_songs_v1');
-        return raw ? JSON.parse(raw) : [];
-      } catch (_) {
-        return [];
-      }
-    })(),
+    recentPlayedSongIds: [],
     rightTab: 'now-playing', // now-playing | queue | history
     rightOpen: true,
 
@@ -613,7 +606,8 @@
       const likedIds = lib.filter(s => s.liked).map(s => s.id);
       const addedSongs = lib.filter(s => s.id >= 26);
       const playlists = Array.isArray(st.playlists) ? st.playlists : [];
-      localStorage.setItem(key, JSON.stringify({ likedIds, addedSongs, playlists }));
+      const historyStack = Array.isArray(st.historyStack) ? st.historyStack : [];
+      localStorage.setItem(key, JSON.stringify({ likedIds, addedSongs, playlists, historyStack }));
     } catch (_) {}
   }
 
@@ -638,12 +632,40 @@
     applyState(data);
   }
 
+  function loadRecentPlayedSongIds() {
+    try {
+      const user = loadStoredGoogleUser();
+      if (user && (user.sub || user.email)) {
+        const userRecentsKey = `soundspace_recent_songs_${getActiveUserKey()}`;
+        const raw = localStorage.getItem(userRecentsKey);
+        if (raw) return JSON.parse(raw);
+        // Migrate legacy recent songs for already-signed-in users
+        const legacy = localStorage.getItem('soundspace_recent_songs_v1');
+        if (legacy) {
+          localStorage.setItem(userRecentsKey, legacy);
+          localStorage.removeItem('soundspace_recent_songs_v1');
+          return JSON.parse(legacy);
+        }
+        return [];
+      }
+      const raw = sessionStorage.getItem('soundspace_recent_songs_guest');
+      return raw ? JSON.parse(raw) : [];
+    } catch (_) {
+      return [];
+    }
+  }
+
   function recordRecentPlayedSong(songId) {
     if (!songId || songId <= 0) return;
     const next = [songId, ...(state.recentPlayedSongIds || []).filter(id => id !== songId)].slice(0, 10);
     state.recentPlayedSongIds = next;
     try {
-      localStorage.setItem('soundspace_recent_songs_v1', JSON.stringify(next));
+      const user = loadStoredGoogleUser();
+      if (user && (user.sub || user.email)) {
+        localStorage.setItem(`soundspace_recent_songs_${getActiveUserKey()}`, JSON.stringify(next));
+      } else {
+        sessionStorage.setItem('soundspace_recent_songs_guest', JSON.stringify(next));
+      }
     } catch (_) {}
   }
 
@@ -853,7 +875,7 @@
       } else {
         const pb = state.data.playback || {};
         const candidateIds = [
-          ...(pb.isPlaying ? [pb.currentSongId] : []),
+          ...(pb.currentSongId > 0 ? [pb.currentSongId] : []),
           ...(state.recentPlayedSongIds || []),
           ...(state.data.historyStack || [])
         ];
@@ -3892,7 +3914,12 @@
 
     // Player Bar Transport
     document.getElementById('btn-play-pause').addEventListener('click', async () => {
-      const res = await apiPost('/api/playback/toggle', {});
+      const pb = state.data?.playback;
+      const curr = pb?.currentSong;
+      const payload = curr
+        ? { songId: curr.id, playing: !pb.isPlaying, song: curr }
+        : {};
+      const res = await apiPost('/api/playback/toggle', payload);
       applyState(res.state);
     });
     document.getElementById('btn-next').addEventListener('click', async () => {
@@ -4212,6 +4239,7 @@
               }));
               renderAuthUI();
               document.getElementById('modal-google-login')?.classList.add('hidden');
+              state.recentPlayedSongIds = loadRecentPlayedSongIds();
               isInitialUserSyncDone = false;
               await fetchFullState();
               showToast(`Signed in as ${info.name || info.email}`, true);
@@ -4226,7 +4254,9 @@
 
     document.getElementById('menu-google-signout')?.addEventListener('click', async () => {
       localStorage.removeItem(AUTH_STORAGE_KEY);
+      try { sessionStorage.removeItem('soundspace_recent_songs_guest'); } catch (_) {}
       resetGuestSessionKey();
+      state.recentPlayedSongIds = [];
       isInitialUserSyncDone = false;
       document.getElementById('profile-dropdown')?.classList.add('hidden');
       renderAuthUI();
@@ -4236,6 +4266,7 @@
   }
 
   // ==================== BOOTSTRAP ====================
+  state.recentPlayedSongIds = loadRecentPlayedSongIds();
   loadRecentSearches();
   bindStaticControls();
   initGoogleAuth();

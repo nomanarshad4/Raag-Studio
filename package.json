@@ -1,0 +1,17 @@
+{
+  "name": "soundspace-dsa",
+  "version": "1.0.0",
+  "private": true,
+  "description": "SoundSpace Obsidian Premium - C++14 DSA Engine + Vercel TypeScript & Supabase Backend",
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.49.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "@vercel/node": "^4.0.0",
+    "typescript": "^5.7.2"
+  }
+}
